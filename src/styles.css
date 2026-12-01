@@ -678,6 +678,44 @@ select {
   }
 }
 
+/* Transactions with the two loan cards: five cards as 2 + 2 + 1 (the last,
+   "Left after loans", full width) on phones and narrow windows, then
+   Income / Expenses / Net over the two loan cards, then one row. */
+.stat-grid.stat-grid-5 > .stat-card:last-child {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 861px) {
+  .stat-grid.stat-grid-5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1101px) {
+  .stat-grid.stat-grid-5 {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .stat-grid.stat-grid-5 > .stat-card:nth-child(n) {
+    grid-column: span 2;
+  }
+
+  .stat-grid.stat-grid-5 > .stat-card:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}
+
+@media (min-width: 1700px) {
+  .stat-grid.stat-grid-5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .stat-grid.stat-grid-5 > .stat-card:nth-child(n),
+  .stat-grid.stat-grid-5 > .stat-card:nth-child(n + 4) {
+    grid-column: auto;
+  }
+}
+
 .grid-2 {
   display: grid;
   grid-template-columns: 3fr 2fr;

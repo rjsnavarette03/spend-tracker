@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Account, Category, Transaction, Transfer, TxType } from '../../shared/types';
+import { hasActiveLoan, loanPayments } from '../accounts';
 import { api } from '../api';
 import { confirm, toast } from '../components/feedback';
 import { DownloadIcon, PencilIcon, PlusIcon, TransferIcon, TrashIcon, UploadIcon } from '../components/Icons';
 import { ImportModal } from '../components/ImportModal';
+import { LoanStatCards } from '../components/LoanStatCards';
 import { Pager } from '../components/Pager';
 import { PeriodPicker } from '../components/PeriodPicker';
 import { TransactionModal } from '../components/TransactionModal';
@@ -256,6 +258,16 @@ export function Transactions({
   const expenseTotal = matched
     .filter((r): r is Row & { kind: 'tx' } => r.kind === 'tx' && r.t.type === 'expense')
     .reduce((s, r) => s + r.t.amountCents, 0);
+  const netTotal = incomeTotal - expenseTotal;
+  // Loan payments among the matched rows, beside Net as on the Dashboard.
+  // Hidden when the filter leaves transfers out (Income / Expenses / a category).
+  const loans = loanPayments(
+    matched.filter((r): r is Row & { kind: 'transfer' } => r.kind === 'transfer').map((r) => r.tr),
+    accounts,
+    period.start,
+    period.end
+  );
+  const showLoans = includeTransfers && (loans.count > 0 || hasActiveLoan(accounts));
 
   return (
     <div>
@@ -331,7 +343,7 @@ export function Transactions({
       {/* Period totals for the current filter/search — same stat cards as the
           dashboard. Transfers/payments are listed below but never counted here. */}
       {loaded && (
-        <div className="stat-grid">
+        <div className={`stat-grid${showLoans ? ' stat-grid-5' : ''}`}>
           <div className="stat-card">
             <div className="stat-label">Income</div>
             <div className="stat-value green">{fmtMoney(incomeTotal)}</div>
@@ -342,10 +354,15 @@ export function Transactions({
           </div>
           <div className="stat-card">
             <div className="stat-label">Net</div>
-            <div className={`stat-value ${incomeTotal - expenseTotal >= 0 ? 'green' : 'red'}`}>
-              {fmtMoney(incomeTotal - expenseTotal)}
-            </div>
+            <div className={`stat-value ${netTotal >= 0 ? 'green' : 'red'}`}>{fmtMoney(netTotal)}</div>
           </div>
+          {showLoans && (
+            <LoanStatCards
+              netCents={netTotal}
+              loans={loans}
+              emptyText={paged.query ? 'None match your search' : 'None this period'}
+            />
+          )}
         </div>
       )}
 

@@ -52,3 +52,8 @@ export function loanPayments(
   }
   return out;
 }
+
+/** Whether the loan payment cards belong on screen even with no payment yet. */
+export function hasActiveLoan(accounts: Account[]): boolean {
+  return accounts.some((a) => a.type === 'loan' && !isArchived(a));
+}
