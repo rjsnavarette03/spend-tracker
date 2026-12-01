@@ -8,7 +8,7 @@ import type {
   Transaction,
   Transfer,
 } from '../../shared/types';
-import { isArchived } from '../accounts';
+import { isArchived, loanPayments } from '../accounts';
 import { api } from '../api';
 import { toast } from '../components/feedback';
 import { DonutChart } from '../components/DonutChart';
@@ -44,6 +44,7 @@ interface DashboardData {
   breakdown: BreakdownRow[];
   budgets: Budget[];
   recent: RecentRow[];
+  transfers: Transfer[]; // the period's, for the loan payment cards
 }
 
 export function Dashboard({
@@ -79,18 +80,17 @@ export function Dashboard({
         // GET /transfers has no date-range filter; clip to the period here.
         api.transfers.list(),
       ]);
+      const transfers = allTransfers.filter((tr) => tr.date >= period.start && tr.date <= period.end);
       const merged: RecentRow[] = [
         ...txs.map((t): RecentRow => ({ kind: 'tx', t })),
-        ...allTransfers
-          .filter((tr) => tr.date >= period.start && tr.date <= period.end)
-          .map((tr): RecentRow => ({ kind: 'transfer', tr })),
+        ...transfers.map((tr): RecentRow => ({ kind: 'transfer', tr })),
       ].sort(
         (a, b) =>
           rowDate(b).localeCompare(rowDate(a)) ||
           rowTime(b).localeCompare(rowTime(a)) ||
           rowId(b) - rowId(a)
       );
-      setData({ summary, trend, breakdown, budgets, recent: merged.slice(0, 8) });
+      setData({ summary, trend, breakdown, budgets, recent: merged.slice(0, 8), transfers });
     } catch (err) {
       toast.error(cleanError(err));
     }
@@ -113,6 +113,16 @@ export function Dashboard({
   const overCount = activeBudgets.filter((b) => b.spentCents > budgetLimit(b)).length;
   const onTrack = activeBudgets.length - overCount;
   const savingsRate = summary.incomeCents > 0 ? Math.round((net / summary.incomeCents) * 100) : null;
+  // Loan payments are transfers, so Net never counts them although the money
+  // left. Shown beside it whenever there's a loan (or a payment to an old one).
+  const loans = loanPayments(data.transfers, accounts, period.start, period.end);
+  const showLoans = loans.count > 0 || accounts.some((a) => a.type === 'loan' && !isArchived(a));
+  const afterLoans = net - loans.totalCents;
+  const loanSub =
+    loans.count === 0
+      ? 'None this period'
+      : `${loans.count} payment${loans.count === 1 ? '' : 's'}` +
+        (loans.feeCents > 0 ? ` · incl. ${fmtMoney(loans.feeCents)} fees` : '');
   const topBudgets = [...activeBudgets].sort((a, b) => b.amountCents - a.amountCents).slice(0, 5);
 
   // Payment = money sent to a debt account; Borrowed = money taken out of a
@@ -151,7 +161,7 @@ export function Dashboard({
         </div>
       </div>
 
-      <div className="stat-grid">
+      <div className={`stat-grid${showLoans ? ' stat-grid-6' : ''}`}>
         <div className="stat-card">
           <div className="stat-label">Income</div>
           <div className="stat-value green">{fmtMoney(summary.incomeCents)}</div>
@@ -165,6 +175,20 @@ export function Dashboard({
           <div className={`stat-value ${net >= 0 ? 'green' : 'red'}`}>{fmtMoney(net)}</div>
           {savingsRate !== null && <div className="stat-sub">{savingsRate}% of income kept</div>}
         </div>
+        {showLoans && (
+          <>
+            <div className="stat-card">
+              <div className="stat-label">Loan payments</div>
+              <div className="stat-value">{fmtMoney(loans.totalCents)}</div>
+              <div className="stat-sub">{loanSub}</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">Left after loans</div>
+              <div className={`stat-value ${afterLoans >= 0 ? 'green' : 'red'}`}>{fmtMoney(afterLoans)}</div>
+              <div className="stat-sub">Net minus loan payments</div>
+            </div>
+          </>
+        )}
         <div className="stat-card">
           <div className="stat-label">Budgets on track</div>
           <div className={`stat-value ${overCount > 0 ? 'red' : activeBudgets.length ? 'green' : ''}`}>
