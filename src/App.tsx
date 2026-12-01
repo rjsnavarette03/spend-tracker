@@ -4,6 +4,7 @@ import type { Account, Category, User } from '../shared/types';
 import { api } from './api';
 import { AssistantWidget } from './components/AssistantWidget';
 import { ChunkBoundary } from './components/ChunkBoundary';
+import { confirm } from './components/feedback';
 import { ReminderBell, RemindersPanel, useReminders } from './components/Reminders';
 import { ThemeToggle } from './components/ThemeToggle';
 import {
@@ -66,6 +67,16 @@ const SIDEBAR_KEY = 'spendtracker-sidebar';
 
 export default function AppLayout({ user, onLogout }: { user: User; onLogout: () => void }) {
   const navigate = useNavigate();
+  // Both sign-out buttons (sidebar foot, mobile top bar) ask first: the icon
+  // sits right beside Settings, so a stray click shouldn't end the session.
+  const confirmLogout = async () => {
+    const ok = await confirm({
+      title: 'Sign out?',
+      message: "You'll need to sign in again to get back to your account.",
+      confirmLabel: 'Sign out',
+    });
+    if (ok) onLogout();
+  };
   const [period, setPeriod] = useState<Period>(() => currentPeriod('month'));
   // Desktop sidebar collapse (icon rail). localStorage guarded: it can throw
   // in storage-blocked browsers, and this runs during render.
@@ -191,7 +202,7 @@ export default function AppLayout({ user, onLogout }: { user: User; onLogout: ()
           </button>
           <button
             className="btn-icon logout-btn"
-            onClick={onLogout}
+            onClick={confirmLogout}
             title="Sign out"
             aria-label="Sign out"
           >
@@ -241,7 +252,7 @@ export default function AppLayout({ user, onLogout }: { user: User; onLogout: ()
               <button className="btn-icon" onClick={() => navigate('/settings')} title="Settings">
                 <SettingsIcon />
               </button>
-              <button className="btn-icon logout-btn" onClick={onLogout} title="Sign out">
+              <button className="btn-icon logout-btn" onClick={confirmLogout} title="Sign out">
                 <LogoutIcon />
               </button>
             </div>
