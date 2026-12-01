@@ -92,6 +92,11 @@ body {
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   user-select: none;
+  /* viewport-fit=cover lets pages run under an iPhone's notch and home bar.
+     The top bar and tab bar pad themselves for the top and bottom; this keeps
+     content clear of the notch at the sides in landscape. 0 everywhere else. */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 
 /* The native-app chrome (nav, buttons, labels) stays unselectable, but real

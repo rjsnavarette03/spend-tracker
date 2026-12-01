@@ -1,6 +1,7 @@
 // Assembles the ready-to-upload site in deploy/:
 //   deploy/
-//     index.html, assets/, icon.png     <- built frontend (dist/)
+//     index.html, assets/, icons,       <- built frontend (dist/)
+//     manifest.json
 //     .htaccess                         <- rewrites + security headers
 //     api/index.php                     <- API front controller
 //     api/app/{lib,schema,.htaccess}    <- application internals (web-blocked)

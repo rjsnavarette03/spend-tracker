@@ -2,9 +2,18 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="SpendTracker — personal budget, spending and income tracker" />
     <link rel="icon" type="image/png" href="/icon.png" />
+    <!-- Home screen app (iPhone "Add to Home Screen", Android/desktop install):
+         opens full screen at /dashboard. theme-color follows the light/dark
+         theme (src/theme.ts); icons come from scripts/make-icons.mjs. -->
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#171a21" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="SpendTracker" />
     <title>SpendTracker</title>
   </head>
   <body>
